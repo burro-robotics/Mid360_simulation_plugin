@@ -15,6 +15,7 @@ find_package(catkin REQUIRED COMPONENTS
 
 find_package(gazebo REQUIRED)
 find_package(PCL REQUIRED)
+find_package(Protobuf REQUIRED)
 include_directories(${GAZEBO_INCLUDE_DIRS})
 add_message_files(FILES
     CustomPoint.msg
@@ -53,4 +54,4 @@ target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin livox
 # Wait till custom messages from current package are built
 add_dependencies(livox_laser_simulation livox_laser_simulation_generate_messages_cpp)
 
-target_link_libraries(livox_laser_simulation libprotobuf.so.9)
+target_link_libraries(livox_laser_simulation protobuf::libprotobuf)
