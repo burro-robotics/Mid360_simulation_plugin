@@ -93,6 +93,8 @@ class LivoxPointsPlugin : public RayPlugin {
     void PublishPointCloud2XYZ(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
     void PublishLivoxROSDriverCustomMsg(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
     void PublishPointCloud2XYZRTLT(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
+    /// <ros_enabled>false</ros_enabled>: hand the sweep to the in-process sink, stamped with sensor sim time.
+    void DeliverPoints(const std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
 
     boost::shared_ptr<physics::LivoxOdeMultiRayShape> rayShape;
     gazebo::physics::CollisionPtr laserCollision;
@@ -115,6 +117,8 @@ class LivoxPointsPlugin : public RayPlugin {
     uint16_t publishPointCloudType;
     bool visualize = false;
     std::string frameName = "livox";
+    bool rosEnabled = true;
+    std::string sensorScopedName;
 
     double maxDist = 400.0;
     double minDist = 0.1;

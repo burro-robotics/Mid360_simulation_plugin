@@ -42,12 +42,14 @@ include_directories(
 
 catkin_package(
         INCLUDE_DIRS include
-        LIBRARIES livox_laser_simulation
+        LIBRARIES livox_laser_simulation livox_point_cloud_sink
         CATKIN_DEPENDS tf
 )
 
+add_library(livox_point_cloud_sink SHARED src/point_cloud_sink.cpp)
+
 add_library(livox_laser_simulation SHARED src/livox_points_plugin.cpp src/livox_ode_multiray_shape.cpp)
-target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin)
+target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin livox_point_cloud_sink)
 # Wait till custom messages from current package are built
 add_dependencies(livox_laser_simulation livox_laser_simulation_generate_messages_cpp)
 

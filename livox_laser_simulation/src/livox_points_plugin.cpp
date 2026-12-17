@@ -20,6 +20,7 @@
 #include "livox_laser_simulation/csv_reader.hpp"
 #include "livox_laser_simulation/livox_ode_multiray_shape.h"
 #include "livox_laser_simulation/livox_point_xyzrtl.h"
+#include "livox_laser_simulation/point_cloud_sink.h"
 
 namespace gazebo {
 
@@ -27,7 +28,27 @@ GZ_REGISTER_SENSOR_PLUGIN(LivoxPointsPlugin)
 
 LivoxPointsPlugin::LivoxPointsPlugin() {}
 
-LivoxPointsPlugin::~LivoxPointsPlugin() {}
+LivoxPointsPlugin::~LivoxPointsPlugin() {
+    if (!sensorScopedName.empty()) {
+        livox_laser_simulation::UnregisterSensorReset(sensorScopedName);
+    }
+}
+
+void LivoxPointsPlugin::DeliverPoints(const std::vector<std::pair<int, AviaRotateInfo>> &points_pair) {
+    std::vector<ignition::math::Vector3f> points;
+    points.reserve(points_pair.size());
+    for (const auto &pair : points_pair) {
+        const double range = rayShape->GetRange(pair.first);
+        if (range >= maxDist || range <= minDist || range <= 1e-5) {
+            continue;
+        }
+        ignition::math::Quaterniond ray;
+        ray.Euler(ignition::math::Vector3d(0.0, pair.second.zenith, pair.second.azimuth));
+        const auto point = range * (ray * ignition::math::Vector3d(1.0, 0.0, 0.0));
+        points.emplace_back(point.X(), point.Y(), point.Z());
+    }
+    livox_laser_simulation::DeliverPointCloud(sensorScopedName, world->SimTime().Double(), points);
+}
 
 void convertDataToRotateInfo(const std::vector<std::vector<double>> &datas, std::vector<AviaRotateInfo> &avia_infos) {
     avia_infos.reserve(datas.size());
@@ -73,8 +94,11 @@ void LivoxPointsPlugin::Load(gazebo::sensors::SensorPtr _parent, sdf::ElementPtr
     ROS_INFO_STREAM("ros frame id: "<<frameName);
 
     raySensor = _parent;
+    rosEnabled = !sdf->HasElement("ros_enabled") || sdf->Get<bool>("ros_enabled");
     auto sensor_pose = raySensor->Pose();
-    SendRosTf(sensor_pose, raySensor->ParentName(), raySensor->Name());
+    if (rosEnabled) {
+        SendRosTf(sensor_pose, raySensor->ParentName(), raySensor->Name());
+    }
 
     node = transport::NodePtr(new transport::Node());
     node->Init(raySensor->WorldName());
@@ -104,9 +128,13 @@ void LivoxPointsPlugin::Load(gazebo::sensors::SensorPtr _parent, sdf::ElementPtr
 
     publishPointCloudType = sdfPtr->Get<int>("publish_pointcloud_type");
     ROS_INFO_STREAM("publish_pointcloud_type: " << publishPointCloudType);
-    ros::init(argc, argv, curr_scan_topic);
-    rosNode.reset(new ros::NodeHandle);
-    switch (publishPointCloudType) {
+    sensorScopedName = raySensor->ScopedName();
+    livox_laser_simulation::RegisterSensorReset(sensorScopedName, [this] { currStartIndex = 0; });
+    if (rosEnabled) {
+        ros::init(argc, argv, curr_scan_topic);
+        rosNode.reset(new ros::NodeHandle);
+    }
+    switch (rosEnabled ? publishPointCloudType : -1) {
         case SENSOR_MSG_POINT_CLOUD:
             rosPointPub = rosNode->advertise<sensor_msgs::PointCloud>(curr_scan_topic, 5);
             break;
@@ -150,6 +178,10 @@ void LivoxPointsPlugin::OnNewLaserScans() {
 
         msgs::Set(laserMsg.mutable_time(), world->SimTime());
 
+        if (!rosEnabled) {
+            DeliverPoints(points_pair);
+            return;
+        }
         switch (publishPointCloudType) {
             case SENSOR_MSG_POINT_CLOUD:
                 PublishPointCloud(points_pair);
