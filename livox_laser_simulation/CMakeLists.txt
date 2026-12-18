@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(catkin REQUIRED COMPONENTS
   roscpp
+  roslib
   tf
   sensor_msgs
   std_msgs
@@ -55,3 +56,17 @@ target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin livox
 add_dependencies(livox_laser_simulation livox_laser_simulation_generate_messages_cpp)
 
 target_link_libraries(livox_laser_simulation protobuf::libprotobuf)
+
+install(TARGETS livox_laser_simulation livox_point_cloud_sink
+  ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
+)
+
+install(DIRECTORY include/${PROJECT_NAME}/
+  DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+)
+
+install(DIRECTORY scan_mode/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/scan_mode
+)
