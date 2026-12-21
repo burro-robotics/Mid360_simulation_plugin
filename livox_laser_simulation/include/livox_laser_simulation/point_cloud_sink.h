@@ -12,12 +12,13 @@ namespace livox_laser_simulation {
 using PointCloudSink = std::function<void(double stamp_s, const std::vector<ignition::math::Vector3f>& points)>;
 
 /// In-process delivery for sensors loaded with <ros_enabled>false</ros_enabled>, keyed by the sensor's scoped
-/// name. Everything runs on the thread that steps the sensors.
+/// name. Registration and unregistration are thread-safe; callbacks run on whichever thread steps the sensor.
 void RegisterPointCloudSink(const std::string& sensor_scoped_name, PointCloudSink sink);
 void UnregisterPointCloudSink(const std::string& sensor_scoped_name);
 
-/// Called by the plugin. No-op when nothing is registered for the sensor.
-void DeliverPointCloud(
+/// Called by the plugin.
+/// @return false if no sink is registered for that sensor.
+bool DeliverPointCloud(
     const std::string& sensor_scoped_name, double stamp_s, const std::vector<ignition::math::Vector3f>& points);
 
 /// The plugin registers how to restart its scan pattern; ResetSensor calls it.

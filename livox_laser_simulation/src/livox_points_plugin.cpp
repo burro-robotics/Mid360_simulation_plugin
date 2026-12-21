@@ -48,7 +48,11 @@ void LivoxPointsPlugin::DeliverPoints(const std::vector<std::pair<int, AviaRotat
         const auto point = range * (ray * ignition::math::Vector3d(1.0, 0.0, 0.0));
         points.emplace_back(point.X(), point.Y(), point.Z());
     }
-    livox_laser_simulation::DeliverPointCloud(sensorScopedName, world->SimTime().Double(), points);
+    if (!livox_laser_simulation::DeliverPointCloud(sensorScopedName, world->SimTime().Double(), points) &&
+        !warnedNoSink) {
+        ROS_WARN_STREAM("No point cloud sink registered for sensor '" << sensorScopedName << "'; dropping sweeps");
+        warnedNoSink = true;
+    }
 }
 
 void convertDataToRotateInfo(const std::vector<std::vector<double>> &datas, std::vector<AviaRotateInfo> &avia_infos) {
