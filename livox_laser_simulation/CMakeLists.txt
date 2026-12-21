@@ -70,3 +70,8 @@ install(DIRECTORY include/${PROJECT_NAME}/
 install(DIRECTORY scan_mode/
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/scan_mode
 )
+
+if(CATKIN_ENABLE_TESTING)
+  catkin_add_gtest(test_point_cloud_sink test/test_point_cloud_sink.cpp)
+  target_link_libraries(test_point_cloud_sink livox_point_cloud_sink)
+endif()
