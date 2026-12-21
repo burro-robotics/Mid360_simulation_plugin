@@ -121,7 +121,9 @@ livox_laser_simulation::ResetSensor(sensor->ScopedName());  // Restart the scan 
 Link `livox_point_cloud_sink`. Differences from the ROS output:
 - Rays with no return are dropped instead of published at the origin.
 - `publish_pointcloud_type` and `visualize` are ignored.
-- Callbacks run on whichever thread updates the sensor. Register them before stepping, and don't register from another thread.
+- Registration is thread-safe; callbacks run on the thread that updates the sensor.
+- `ResetSensor` is available only for sensors loaded with `<ros_enabled>false</ros_enabled>`.
+- If no sink is registered for the sensor, sweeps are dropped and the plugin logs one warning per sensor.
 
 ## Run instructions
 
