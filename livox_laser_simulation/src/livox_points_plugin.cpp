@@ -37,11 +37,13 @@ LivoxPointsPlugin::~LivoxPointsPlugin() {
 
 std::vector<ignition::math::Vector3f> LivoxPointsPlugin::HitPointsInSensorFrame(
     const std::vector<std::pair<int, AviaRotateInfo>> &points_pair) const {
+    constexpr double kMinRange = 1e-5;
+
     std::vector<ignition::math::Vector3f> points;
     points.reserve(points_pair.size());
     for (const auto &pair : points_pair) {
         const double range = rayShape->GetRange(pair.first);
-        if (range >= maxDist || range <= minDist || range <= 1e-5) {
+        if (range >= maxDist || range <= minDist || range <= kMinRange) {
             continue;
         }
         ignition::math::Quaterniond ray;
