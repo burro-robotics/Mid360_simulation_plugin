@@ -101,6 +101,27 @@ The main parameters you may want to change are:
     line: 
 
     ```
+- `ros_enabled` (default `true`): Set to `false` to deliver each sweep in-process instead of publishing to ROS (see below).
+- `csv_file_name`: Scan pattern, looked up in this package's `scan_mode/` directory (also installed to its share directory).
+
+### In-process delivery (`ros_enabled`)
+
+With `<ros_enabled>false</ros_enabled>`, the plugin skips `ros::init`, the TF broadcast and the publisher. Each sweep goes to a callback registered by sensor scoped name, so a program embedding Gazebo can use the lidar without a ROS master:
+
+```cpp
+#include <livox_laser_simulation/point_cloud_sink.h>
+
+livox_laser_simulation::RegisterPointCloudSink(
+    sensor->ScopedName(), [](double stamp_s, const std::vector<ignition::math::Vector3f>& points) {
+        // points are in the sensor frame, stamped with the sim time of capture
+    });
+livox_laser_simulation::ResetSensor(sensor->ScopedName());  // Restart the scan pattern, e.g. after World::ResetTime
+```
+
+Link `livox_point_cloud_sink`. Differences from the ROS output:
+- Rays with no return are dropped instead of published at the origin.
+- `publish_pointcloud_type` and `visualize` are ignored.
+- Callbacks run on whichever thread updates the sensor. Register them before stepping, and don't register from another thread.
 
 ## Run instructions
 
