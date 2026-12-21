@@ -9,11 +9,11 @@
 namespace livox_laser_simulation {
 
 /// One sweep: sim time of capture [s] and the hit points in the sensor frame. Rays with no return are dropped.
-using PointCloudSink = std::function<void(double stamp_s, const std::vector<ignition::math::Vector3f>& points)>;
+using PointCloudCallback = std::function<void(double stamp_s, const std::vector<ignition::math::Vector3f>& points)>;
 
 /// In-process delivery for sensors loaded with <ros_enabled>false</ros_enabled>, keyed by the sensor's scoped
 /// name. Registration and unregistration are thread-safe; callbacks run on whichever thread steps the sensor.
-void RegisterPointCloudSink(const std::string& sensor_scoped_name, PointCloudSink sink);
+void RegisterPointCloudSink(const std::string& sensor_scoped_name, PointCloudCallback callback);
 void UnregisterPointCloudSink(const std::string& sensor_scoped_name);
 
 /// Called by the plugin.
