@@ -21,8 +21,11 @@ void UnregisterPointCloudSink(const std::string& sensor_scoped_name);
 bool DeliverPointCloud(
     const std::string& sensor_scoped_name, double stamp_s, const std::vector<ignition::math::Vector3f>& points);
 
+/// Restarts a sensor's scan pattern.
+using SensorResetCallback = std::function<void()>;
+
 /// The plugin registers how to restart its scan pattern; ResetSensor calls it.
-void RegisterSensorReset(const std::string& sensor_scoped_name, std::function<void()> reset);
+void RegisterSensorReset(const std::string& sensor_scoped_name, SensorResetCallback callback);
 void UnregisterSensorReset(const std::string& sensor_scoped_name);
 
 /// @return false if no sensor with that name registered a reset.

@@ -14,7 +14,7 @@ struct Registry
 {
     std::mutex mutex;  ///< Guards both maps. Never held while calling a callback.
     std::unordered_map<std::string, PointCloudCallback> sinks;
-    std::unordered_map<std::string, std::function<void()>> resets;
+    std::unordered_map<std::string, SensorResetCallback> resets;
 };
 
 Registry& Instance()
@@ -59,10 +59,10 @@ bool DeliverPointCloud(
     return true;
 }
 
-void RegisterSensorReset(const std::string& sensor_scoped_name, std::function<void()> reset)
+void RegisterSensorReset(const std::string& sensor_scoped_name, SensorResetCallback callback)
 {
     std::lock_guard<std::mutex> lock(Instance().mutex);
-    Instance().resets[sensor_scoped_name] = std::move(reset);
+    Instance().resets[sensor_scoped_name] = std::move(callback);
 }
 
 void UnregisterSensorReset(const std::string& sensor_scoped_name)
@@ -73,12 +73,12 @@ void UnregisterSensorReset(const std::string& sensor_scoped_name)
 
 bool ResetSensor(const std::string& sensor_scoped_name)
 {
-    const std::function<void()> reset = Find(Instance().resets, sensor_scoped_name);
-    if (!reset)
+    const SensorResetCallback callback = Find(Instance().resets, sensor_scoped_name);
+    if (!callback)
     {
         return false;
     }
-    reset();
+    callback();
     return true;
 }
 
