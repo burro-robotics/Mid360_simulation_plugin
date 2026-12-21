@@ -118,7 +118,7 @@ class LivoxPointsPlugin : public RayPlugin {
     bool visualize = false;
     std::string frameName = "livox";
     bool rosEnabled = true;
-    std::string sensorScopedName;
+    std::string sensorScopedName;  ///< Set only when ros_enabled is false.
 
     double maxDist = 400.0;
     double minDist = 0.1;

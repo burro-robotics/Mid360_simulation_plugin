@@ -127,11 +127,12 @@ void LivoxPointsPlugin::Load(gazebo::sensors::SensorPtr _parent, sdf::ElementPtr
 
     publishPointCloudType = sdfPtr->Get<int>("publish_pointcloud_type");
     ROS_INFO_STREAM("publish_pointcloud_type: " << publishPointCloudType);
-    sensorScopedName = raySensor->ScopedName();
-    livox_laser_simulation::RegisterSensorReset(sensorScopedName, [this] { currStartIndex = 0; });
     if (rosEnabled) {
         ros::init(argc, argv, curr_scan_topic);
         rosNode.reset(new ros::NodeHandle);
+    } else {
+        sensorScopedName = raySensor->ScopedName();
+        livox_laser_simulation::RegisterSensorReset(sensorScopedName, [this] { currStartIndex = 0; });
     }
     switch (rosEnabled ? publishPointCloudType : -1) {
         case SENSOR_MSG_POINT_CLOUD:
