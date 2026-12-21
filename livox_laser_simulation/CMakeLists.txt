@@ -75,8 +75,22 @@ install(DIRECTORY scan_mode/
 # # Testing ##
 # ############
 option(BUILD_TESTS "Builds unit tests" ON)
+option(INSTALL_TESTS "Installs testing files" OFF)
 
 if(BUILD_TESTS)
   add_executable(TestPointCloudSink test/test_point_cloud_sink.cpp)
   target_link_libraries(TestPointCloudSink livox_point_cloud_sink gtest_main)
+endif()
+
+
+if(INSTALL_TESTS)
+  install(TARGETS
+    gtest
+    gtest_main
+    TestPointCloudSink
+
+    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+  )
 endif()
