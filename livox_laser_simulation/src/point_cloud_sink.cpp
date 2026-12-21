@@ -6,67 +6,64 @@
 namespace livox_laser_simulation {
 namespace {
 
-std::mutex& Mutex() {
-    static std::mutex mutex;
-    return mutex;
+/// One per process: it lives in a shared library that both the plugin and the embedding program link.
+/// Function-local so it is built on first use, whichever side gets here first.
+struct Registry {
+    std::mutex mutex;  ///< Guards both maps. Never held while calling a callback.
+    std::unordered_map<std::string, PointCloudSink> sinks;
+    std::unordered_map<std::string, std::function<void()>> resets;
+};
+
+Registry& Instance() {
+    static Registry registry;
+    return registry;
 }
 
-std::unordered_map<std::string, PointCloudSink>& Sinks() {
-    static std::unordered_map<std::string, PointCloudSink> sinks;
-    return sinks;
-}
-
-std::unordered_map<std::string, std::function<void()>>& Resets() {
-    static std::unordered_map<std::string, std::function<void()>> resets;
-    return resets;
+/// Copies the callback out under the lock, so the caller runs it unlocked and it may register or unregister.
+/// Empty if nothing is registered under name.
+template <typename Callbacks>
+typename Callbacks::mapped_type Find(Callbacks& callbacks, const std::string& name) {
+    std::lock_guard<std::mutex> lock(Instance().mutex);
+    const auto it = callbacks.find(name);
+    return it == callbacks.end() ? typename Callbacks::mapped_type{} : it->second;
 }
 
 }  // namespace
 
 void RegisterPointCloudSink(const std::string& sensor_scoped_name, PointCloudSink sink) {
-    std::lock_guard<std::mutex> lock(Mutex());
-    Sinks()[sensor_scoped_name] = std::move(sink);
+    std::lock_guard<std::mutex> lock(Instance().mutex);
+    Instance().sinks[sensor_scoped_name] = std::move(sink);
 }
 
 void UnregisterPointCloudSink(const std::string& sensor_scoped_name) {
-    std::lock_guard<std::mutex> lock(Mutex());
-    Sinks().erase(sensor_scoped_name);
+    std::lock_guard<std::mutex> lock(Instance().mutex);
+    Instance().sinks.erase(sensor_scoped_name);
 }
 
 bool DeliverPointCloud(
     const std::string& sensor_scoped_name, double stamp_s, const std::vector<ignition::math::Vector3f>& points) {
-    PointCloudSink sink;
-    {
-        std::lock_guard<std::mutex> lock(Mutex());
-        const auto it = Sinks().find(sensor_scoped_name);
-        if (it == Sinks().end() || !it->second) {
-            return false;
-        }
-        sink = it->second;
+    const PointCloudSink sink = Find(Instance().sinks, sensor_scoped_name);
+    if (!sink) {
+        return false;
     }
     sink(stamp_s, points);
     return true;
 }
 
 void RegisterSensorReset(const std::string& sensor_scoped_name, std::function<void()> reset) {
-    std::lock_guard<std::mutex> lock(Mutex());
-    Resets()[sensor_scoped_name] = std::move(reset);
+    std::lock_guard<std::mutex> lock(Instance().mutex);
+    Instance().resets[sensor_scoped_name] = std::move(reset);
 }
 
 void UnregisterSensorReset(const std::string& sensor_scoped_name) {
-    std::lock_guard<std::mutex> lock(Mutex());
-    Resets().erase(sensor_scoped_name);
+    std::lock_guard<std::mutex> lock(Instance().mutex);
+    Instance().resets.erase(sensor_scoped_name);
 }
 
 bool ResetSensor(const std::string& sensor_scoped_name) {
-    std::function<void()> reset;
-    {
-        std::lock_guard<std::mutex> lock(Mutex());
-        const auto it = Resets().find(sensor_scoped_name);
-        if (it == Resets().end() || !it->second) {
-            return false;
-        }
-        reset = it->second;
+    const std::function<void()> reset = Find(Instance().resets, sensor_scoped_name);
+    if (!reset) {
+        return false;
     }
     reset();
     return true;

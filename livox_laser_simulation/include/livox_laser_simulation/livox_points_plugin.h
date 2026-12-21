@@ -93,6 +93,11 @@ class LivoxPointsPlugin : public RayPlugin {
     void PublishPointCloud2XYZ(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
     void PublishLivoxROSDriverCustomMsg(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
     void PublishPointCloud2XYZRTLT(std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
+    /// Advertise rosPointPub on topic in the format publishPointCloudType selects.
+    void AdvertiseRosPointCloud(const std::string& topic);
+    /// Hit points of this sweep in the sensor frame. Rays with no return in [minDist, maxDist] are dropped.
+    std::vector<ignition::math::Vector3f> HitPointsInSensorFrame(
+        const std::vector<std::pair<int, AviaRotateInfo>>& points_pair) const;
     /// <ros_enabled>false</ros_enabled>: hand the sweep to the in-process sink, stamped with sensor sim time.
     void DeliverPoints(const std::vector<std::pair<int, AviaRotateInfo>>& points_pair);
 
@@ -118,7 +123,7 @@ class LivoxPointsPlugin : public RayPlugin {
     bool visualize = false;
     std::string frameName = "livox";
     bool rosEnabled = true;
-    bool warnedNoSink = false;
+    bool warnedNoSink = false;  ///< Limits the missing-sink warning to once per sensor.
     std::string sensorScopedName;  ///< Set only when ros_enabled is false.
 
     double maxDist = 400.0;
