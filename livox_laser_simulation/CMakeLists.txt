@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(catkin REQUIRED COMPONENTS
   roscpp
+  roslib
   tf
   sensor_msgs
   std_msgs
@@ -43,13 +44,53 @@ include_directories(
 
 catkin_package(
         INCLUDE_DIRS include
-        LIBRARIES livox_laser_simulation
+        LIBRARIES livox_laser_simulation livox_point_cloud_sink
         CATKIN_DEPENDS tf
 )
 
+add_library(livox_point_cloud_sink SHARED src/point_cloud_sink.cpp)
+
 add_library(livox_laser_simulation SHARED src/livox_points_plugin.cpp src/livox_ode_multiray_shape.cpp)
-target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin)
+target_link_libraries(livox_laser_simulation ${catkin_LIBRARIES} RayPlugin livox_point_cloud_sink)
 # Wait till custom messages from current package are built
 add_dependencies(livox_laser_simulation livox_laser_simulation_generate_messages_cpp)
 
 target_link_libraries(livox_laser_simulation protobuf::libprotobuf)
+
+install(TARGETS livox_laser_simulation livox_point_cloud_sink
+  ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+  RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
+)
+
+install(DIRECTORY include/${PROJECT_NAME}/
+  DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+)
+
+install(DIRECTORY scan_mode/
+  DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}/scan_mode
+)
+
+# ############
+# # Testing ##
+# ############
+option(BUILD_TESTS "Builds unit tests" ON)
+option(INSTALL_TESTS "Installs testing files" OFF)
+
+if(BUILD_TESTS)
+  add_executable(TestPointCloudSink test/test_point_cloud_sink.cpp)
+  target_link_libraries(TestPointCloudSink livox_point_cloud_sink gtest_main)
+endif()
+
+
+if(INSTALL_TESTS)
+  install(TARGETS
+    gtest
+    gtest_main
+    TestPointCloudSink
+
+    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+  )
+endif()
